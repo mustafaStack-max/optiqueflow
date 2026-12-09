@@ -203,6 +203,7 @@ model Product {
 
   variants   ProductVariant[]
   movements  StockMovement[]
+  purchaseOrderItems PurchaseOrderItem[]
 
   @@unique([tenantId, sku])
   @@index([tenantId, name])
@@ -553,6 +554,7 @@ model PurchaseOrder {
   updatedAt   DateTime @updatedAt
 
   items PurchaseOrderItem[]
+  bills SupplierBill[]
 
   @@unique([tenantId, orderNumber])
   @@index([tenantId, status])
@@ -565,6 +567,7 @@ model PurchaseOrderItem {
   purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
   productId       String
   variantId       String?
+  product         Product      @relation(fields: [productId], references: [id])
   quantityOrdered Int
   quantityReceived Int        @default(0)
   unitCost        Int // سنتيم
@@ -576,8 +579,9 @@ model SupplierBill {
   id              String   @id @default(uuid())
   tenantId        String
   supplierId      String
-  supplier        Supplier @relation(fields: [supplierId], references: [id])
+  supplier        Supplier       @relation(fields: [supplierId], references: [id])
   purchaseOrderId String?
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
   billNumber      String
   billDate        String // YYYY-MM-DD
   totalAmount     Int // سنتيم

@@ -88,7 +88,7 @@ export function Sidebar({
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto scrollbar-thin p-3" aria-label={t('nav.work')}>
+      <nav className="min-h-0 flex-1 overflow-y-auto scrollbar-thin p-3" aria-label={t('nav.work')}>
         {groups.map((g) => {
           const groupItems = items.filter((i) => i.group === g.key)
           if (!groupItems.length) return null

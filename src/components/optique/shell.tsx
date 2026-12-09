@@ -19,7 +19,7 @@ export function Shell({
   children: React.ReactNode
 }) {
   const { session } = useSession()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [mobileOpen, setMobileOpen] = useState(false)
 
   if (!session) return <PageLoader />
@@ -36,11 +36,11 @@ export function Shell({
         />
       </aside>
 
-      {/* الشريط الجانبي — درج كامل الارتفاع على الجوال */}
+      {/* الشريط الجانبي — درج كامل الارتفاع على الجوال، من جهة القراءة */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent
-          side="start"
-          className="w-64 gap-0 border-e bg-background/95 p-0 backdrop-blur-xl"
+          side={lang === 'ar' ? 'right' : 'left'}
+          className="w-64 gap-0 bg-background/95 p-0 backdrop-blur-xl"
         >
           <SheetTitle className="sr-only">{t('nav.work')}</SheetTitle>
           <Sidebar

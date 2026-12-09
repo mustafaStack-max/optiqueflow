@@ -47,7 +47,6 @@ export async function GET(req: Request): Promise<NextResponse> {
         take: perPage,
         include: {
           customer: { select: { fullName: true } },
-          invoice: { select: { invoiceNumber: true, status: true } },
         },
       }),
     ])
