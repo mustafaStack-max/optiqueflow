@@ -19,9 +19,9 @@ import { toast } from 'sonner'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { useI18n } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { BrandMark } from './shared/brand-mark'
-import { TaglineReveal } from './shared/tagline-reveal'
-import { ThemeToggle } from './shared/theme-toggle'
+import { BrandMark } from '../shared/brand-mark'
+import { TaglineReveal } from '../shared/tagline-reveal'
+import { ThemeToggle } from '../shared/theme-toggle'
 
 /* ============ أدوات صغيرة ============ */
 
@@ -297,7 +297,7 @@ function Hero({ onLogin }: { onLogin: () => void }) {
         </p>
 
         {/* العنوان — كسر السطر عند نقطة معنى (B5) */}
-        <h1 className="text-hero-gradient mt-5 max-w-[680px] font-display text-5xl leading-[1.05] sm:text-6xl sm:leading-none">
+        <h1 className="text-hero-gradient mt-5 max-w-[680px] font-display text-5xl leading-[1.2] sm:text-6xl sm:leading-[1.2]">
           {t('store.hero.line1')}
           <br />
           {t('store.hero.line2')}
@@ -331,7 +331,7 @@ function Hero({ onLogin }: { onLogin: () => void }) {
           {chips.map((chip) => (
             <li
               key={chip.label}
-              className="flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/8 px-3 py-2.5 backdrop-blur-sm"
+              className="flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/8 px-3 py-3 text-center backdrop-blur-sm sm:flex-row sm:rounded-full sm:py-2.5"
             >
               <chip.icon className="size-4 shrink-0 text-gold" aria-hidden="true" />
               <span className="caption-2 text-white/85">{chip.label}</span>
@@ -366,7 +366,7 @@ function Collections() {
   const { t } = useI18n()
   const goTo = useScrollTo()
   return (
-    <section id="collections" className="bg-cream px-4 py-20 sm:py-24">
+    <section id="collections" className="scroll-mt-24 bg-cream px-4 py-20 sm:py-24">
       <Reveal>
         <SectionHead
           eyebrow={t('store.collections.eyebrow')}
@@ -422,7 +422,7 @@ const SERVICES = [
 function Services() {
   const { t } = useI18n()
   return (
-    <section id="services" className="bg-cream px-4 py-20 sm:py-24">
+    <section id="services" className="scroll-mt-24 bg-cream px-4 py-20 sm:py-24">
       <Reveal>
         <SectionHead
           eyebrow={t('store.services.eyebrow')}
@@ -457,7 +457,7 @@ function HowItWorks() {
     { icon: CalendarCheck, t: 'store.how.step3title', s: 'store.how.step3sub' },
   ] as const
   return (
-    <section id="how" className="border-y border-ink/6 bg-[#efede6] px-4 py-20 sm:py-24 dark:border-white/6 dark:bg-[#1f1f1f]">
+    <section id="how" className="scroll-mt-24 border-y border-ink/6 bg-[#efede6] px-4 py-20 sm:py-24 dark:border-white/6 dark:bg-[#1f1f1f]">
       <Reveal>
         <SectionHead eyebrow={t('store.how.eyebrow')} title={t('store.how.title')} sub={t('store.how.sub')} />
       </Reveal>
@@ -487,7 +487,7 @@ function Faq() {
   const { t } = useI18n()
   const items = [1, 2, 3, 4, 5, 6] as const
   return (
-    <section id="faq" className="bg-cream px-4 py-20 sm:py-24">
+    <section id="faq" className="scroll-mt-24 bg-cream px-4 py-20 sm:py-24">
       <Reveal>
         <SectionHead eyebrow={t('store.faq.eyebrow')} title={t('store.faq.title')} />
       </Reveal>
@@ -535,7 +535,7 @@ function Visit({ onLogin }: { onLogin: () => void }) {
   ]
 
   return (
-    <section id="visit" className="bg-cream px-4 py-20 sm:py-24">
+    <section id="visit" className="scroll-mt-24 bg-cream px-4 py-20 sm:py-24">
       <Reveal>
         <SectionHead eyebrow={t('store.visit.eyebrow')} title={t('store.visit.title')} sub={t('store.visit.sub')} />
       </Reveal>

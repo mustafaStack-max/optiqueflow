@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
-import { Eye, EyeOff, Languages, Loader2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Languages, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,8 +12,14 @@ import { api, ApiClientError } from '@/lib/api-client'
 import { TaglineReveal } from './shared/tagline-reveal'
 import { BrandMark } from './shared/brand-mark'
 
-export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
-  const { t, lang, setLang } = useI18n()
+export function LoginScreen({
+  onLoggedIn,
+  onBack,
+}: {
+  onLoggedIn: () => void
+  onBack?: () => void
+}) {
+  const { t, lang, setLang, isRTL } = useI18n()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -63,6 +69,19 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
       />
       {/* طبقة تعتيم مسطحة لسلامة القراءة */}
       <div className="absolute inset-0 bg-black/70" aria-hidden="true" />
+
+      {/* الرجوع إلى المتجر — على الحافة البادئة */}
+      {onBack && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onBack}
+          className="absolute top-4 start-4 z-20 gap-1.5 rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 hover:text-white"
+        >
+          {isRTL ? <ArrowRight className="size-4" /> : <ArrowLeft className="size-4" />}
+          <span className="button-sm">{t('auth.backToStore')}</span>
+        </Button>
+      )}
 
       {/* مبدّل اللغة — يطفو على الحافة */}
       <Button

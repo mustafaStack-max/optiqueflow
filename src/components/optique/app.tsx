@@ -6,6 +6,7 @@ import { useSession, can } from './auth-context'
 import { LoginScreen } from './login-screen'
 import { Shell } from './shell'
 import { PageLoader } from './shared/states'
+import { Storefront } from './public/storefront'
 import { ChangePasswordDialog } from './sections/settings'
 import type { SectionId } from './nav'
 
@@ -67,11 +68,23 @@ function UserArea({
   )
 }
 
+/**
+ * واجهة الزائر غير المسجّل: المتجر افتراضياً، وزر «دخول النظام» يقود إلى شاشة الدخول.
+ */
+function PublicEntry({ onLoggedIn }: { onLoggedIn: () => void }) {
+  const [view, setView] = useState<'store' | 'login'>('store')
+
+  if (view === 'login') {
+    return <LoginScreen onLoggedIn={onLoggedIn} onBack={() => setView('store')} />
+  }
+  return <Storefront onLogin={() => setView('login')} />
+}
+
 function AppInner() {
   const { session, status, refetch } = useSession()
 
   if (status === 'loading') return <PageLoader />
-  if (status === 'anon') return <LoginScreen onLoggedIn={() => refetch()} />
+  if (status === 'anon') return <PublicEntry onLoggedIn={() => refetch()} />
   if (!session) return <PageLoader />
 
   return <UserArea key={session.user.id} session={session} />
