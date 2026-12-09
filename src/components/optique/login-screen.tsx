@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Languages, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,12 @@ import { useI18n } from '@/lib/i18n'
 import { api, ApiClientError } from '@/lib/api-client'
 import { TaglineReveal } from './shared/tagline-reveal'
 import { BrandMark } from './shared/brand-mark'
+import { ThemeToggle } from './shared/theme-toggle'
 
+/**
+ * شاشة الدخول — تصميم أتيليه فاخر بلا فيديو: كريم دافئ، حبر كحلي، لمسات ذهبية،
+ * وخط Amiri للعناوين. علامة مائية كبيرة تعطي عمقاً بدل الخلفية السينمائية.
+ */
 export function LoginScreen({
   onLoggedIn,
   onBack,
@@ -24,19 +29,6 @@ export function LoginScreen({
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
-  const videoRef = useRef<HTMLVideoElement>(null)
-
-  // من يفضّل تقليل الحركة: يبقى الفيديو على إطاره الثابت
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (mq.matches) videoRef.current?.pause()
-    const onChange = (e: MediaQueryListEvent) => {
-      if (e.matches) videoRef.current?.pause()
-      else videoRef.current?.play().catch(() => {})
-    }
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
 
   const submit = async (u: string, p: string) => {
     if (busy) return
@@ -52,84 +44,78 @@ export function LoginScreen({
     }
   }
 
+  const BackIcon = isRTL ? ArrowRight : ArrowLeft
+
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[#0c3d3d]">
-      {/* الخلفية السينمائية — فيديو المفهوم */}
-      <video
-        ref={videoRef}
-        className="absolute inset-0 size-full object-cover"
-        src="/media/concept.mp4"
-        poster="/media/poster.jpg"
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        aria-hidden="true"
-      />
-      {/* طبقة تعتيم مسطحة لسلامة القراءة */}
-      <div className="absolute inset-0 bg-black/70" aria-hidden="true" />
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-cream text-ink">
+      {/* العلامة المائية — نظارة ضخمة بلمسة ذهبية شفافة بدل الفيديو */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <BrandMark className="size-[440px] text-gold opacity-[0.06] dark:opacity-[0.05]" />
+      </div>
+      {/* خط ذهبي رفيع أعلى الصفحة */}
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gold/70" />
 
-      {/* الرجوع إلى المتجر — على الحافة البادئة */}
-      {onBack && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onBack}
-          className="absolute top-4 start-4 z-20 gap-1.5 rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 hover:text-white"
-        >
-          {isRTL ? <ArrowRight className="size-4" /> : <ArrowLeft className="size-4" />}
-          <span className="button-sm">{t('auth.backToStore')}</span>
-        </Button>
-      )}
-
-      {/* مبدّل اللغة — يطفو على الحافة */}
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => setLang(lang === 'ar' ? 'fr' : 'ar')}
-        className="absolute top-4 end-4 z-20 gap-1.5 rounded-full border border-white/20 bg-white/15 text-white backdrop-blur-md hover:bg-white/25 hover:text-white"
-      >
-        <Languages className="size-4" />
-        <span className="button-sm">{lang === 'ar' ? 'FR' : 'عربية'}</span>
-      </Button>
+      {/* الشريط العلوي — رجوع يساراً وأدوات يميناً (حسب الاتجاه) */}
+      <div className="absolute inset-x-0 top-4 z-20 mx-auto flex w-full max-w-6xl items-center justify-between px-4">
+        {onBack ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onBack}
+            className="gap-1.5 rounded-full border border-ink/10 bg-card text-ink/75 hover:bg-ink/5 hover:text-ink"
+          >
+            <BackIcon className="size-4" aria-hidden="true" />
+            <span className="button-sm">{t('auth.backToStore')}</span>
+          </Button>
+        ) : (
+          <span aria-hidden="true" />
+        )}
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'ar' ? 'fr' : 'ar')}
+            className="flex size-9 items-center justify-center rounded-full border border-ink/10 bg-card text-ink/70 transition-colors duration-300 ease-brand hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            aria-label={lang === 'ar' ? 'Français' : 'العربية'}
+          >
+            <Languages className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
 
       {/* العمود الرئيسي */}
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-10">
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-16">
         <div className="flex w-full flex-col items-center gap-6">
           {/* العلامة */}
           <div className="flex animate-in fade-in slide-in-from-bottom-4 flex-col items-center gap-3 duration-700 ease-brand fill-mode-backwards">
-            <div className="rounded-2xl border border-white/20 bg-white/15 p-3.5 backdrop-blur-md">
-              <BrandMark className="size-10 text-white" />
+            <div className="rounded-2xl border border-gold/30 bg-gold/10 p-3.5">
+              <BrandMark className="size-10 text-gold" />
             </div>
-            <p className="caption-3 tracking-[0.22em] text-white/85 uppercase" dir="ltr">
+            <p className="font-display title-1 tracking-wide text-ink" dir="ltr">
               OptiqueFlow
             </p>
           </div>
 
-          {/* العنوان — كسر السطر عند نقطة معنى */}
+          {/* العنوان — تدرج الحبر في الوضع الفاتح (B5) */}
           <div className="animate-in fade-in slide-in-from-bottom-4 space-y-3 text-center duration-700 ease-brand fill-mode-backwards [animation-delay:100ms]">
-            <h1 className="text-hero-gradient heading-4 [text-shadow:0_2px_16px_rgba(0,0,0,0.5)] sm:heading-3">
-              {t('auth.heroLine1')}
-              <br />
-              {t('auth.heroLine2')}
+            <h1 className="text-hero-gradient-ink font-display heading-4 sm:heading-3">
+              {t('auth.panelTitle')}
             </h1>
-            <p className="body-5 text-white/70">{t('auth.heroSub')}</p>
+            <p className="body-5 max-w-xs text-ink/60">{t('auth.panelSub')}</p>
           </div>
 
-          {/* بطاقة الدخول الزجاجية */}
-          <Card className="animate-in fade-in slide-in-from-bottom-4 w-full border-white/15 bg-black/30 shadow-2xl backdrop-blur-2xl duration-700 ease-brand fill-mode-backwards [animation-delay:200ms]">
+          {/* بطاقة الدخول */}
+          <Card className="animate-in fade-in slide-in-from-bottom-4 w-full border-ink/8 bg-card shadow-xl shadow-ink/5 duration-700 ease-brand fill-mode-backwards [animation-delay:200ms] dark:border-white/10">
             <CardContent className="p-6">
-              <h2 className="heading-6 text-center text-white">{t('auth.login')}</h2>
               <form
-                className="mt-6 space-y-4"
+                className="space-y-4"
                 onSubmit={(e) => {
                   e.preventDefault()
                   submit(username, password)
                 }}
               >
                 <div className="space-y-1.5">
-                  <Label htmlFor="username" className="title-4 text-white/85">
+                  <Label htmlFor="username" className="title-4 text-ink/80">
                     {t('auth.username')}
                   </Label>
                   <Input
@@ -138,12 +124,12 @@ export function LoginScreen({
                     dir="ltr"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="h-11 rounded-lg border-white/20 bg-black/35 text-white transition-colors duration-300 ease-brand placeholder:text-white/35 focus-visible:border-white/40 focus-visible:ring-white/25"
+                    className="h-11 rounded-lg bg-background transition-colors duration-300 ease-brand focus-visible:border-gold focus-visible:ring-gold/25"
                     required
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="password" className="title-4 text-white/85">
+                  <Label htmlFor="password" className="title-4 text-ink/80">
                     {t('auth.password')}
                   </Label>
                   <div className="relative">
@@ -154,13 +140,13 @@ export function LoginScreen({
                       dir="ltr"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="h-11 rounded-lg border-white/20 bg-black/35 pe-11 text-white transition-colors duration-300 ease-brand placeholder:text-white/35 focus-visible:border-white/40 focus-visible:ring-white/25"
+                      className="h-11 rounded-lg bg-background pe-11 transition-colors duration-300 ease-brand focus-visible:border-gold focus-visible:ring-gold/25"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
-                      className="absolute end-3 top-1/2 -translate-y-1/2 text-white/55 transition-colors duration-300 ease-brand hover:text-white"
+                      className="absolute end-3 top-1/2 -translate-y-1/2 text-ink/45 transition-colors duration-300 ease-brand hover:text-ink"
                       aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                     >
                       {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -170,7 +156,7 @@ export function LoginScreen({
                 <Button
                   type="submit"
                   disabled={busy}
-                  className="button-md h-11 w-full rounded-lg transition-transform duration-300 ease-brand hover:bg-primary/90 active:scale-[0.98]"
+                  className="button-md h-11 w-full rounded-full border border-gold/50 bg-ink text-cream transition-transform duration-300 ease-brand hover:opacity-90 active:scale-[0.98]"
                 >
                   {busy ? (
                     <span className="flex items-center gap-2">
@@ -187,14 +173,18 @@ export function LoginScreen({
 
           {/* سطر الشعار — يتفعّل كلمة بكلمة */}
           <div className="animate-in fade-in duration-700 ease-brand fill-mode-backwards [animation-delay:300ms]">
-            <TaglineReveal text={t('auth.revealTagline')} className="body-5 max-w-md" />
+            <TaglineReveal
+              tone="on-surface"
+              text={t('auth.revealTagline')}
+              className="body-5 max-w-md"
+            />
           </div>
         </div>
       </main>
 
       {/* شريط سفلي مثبّت */}
       <footer className="relative z-10 px-4 pb-6 pt-8 text-center">
-        <p className="caption-5 text-white/45">{t('auth.footerNote')}</p>
+        <p className="caption-4 text-ink/45">{t('auth.footerNote')}</p>
       </footer>
     </div>
   )
