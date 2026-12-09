@@ -32,30 +32,32 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* منحنى الحركة الأساسي — بداية سريعة وصول متباطئ */
+  --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
   --radius: 0.75rem;
-  --background: oklch(0.977 0.003 106);
-  --foreground: oklch(0.245 0.015 260);
+  --background: oklch(0.981 0.002 100);
+  --foreground: oklch(0.24 0.012 250);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.245 0.015 260);
+  --card-foreground: oklch(0.24 0.012 250);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.245 0.015 260);
-  --primary: oklch(0.47 0.07 192);
+  --popover-foreground: oklch(0.24 0.012 250);
+  --primary: oklch(0.43 0.06 195);
   --primary-foreground: oklch(0.985 0.005 190);
-  --secondary: oklch(0.955 0.008 190);
-  --secondary-foreground: oklch(0.36 0.05 192);
-  --muted: oklch(0.955 0.006 100);
-  --muted-foreground: oklch(0.52 0.014 255);
-  --accent: oklch(0.94 0.02 190);
-  --accent-foreground: oklch(0.32 0.05 192);
+  --secondary: oklch(0.95 0.006 190);
+  --secondary-foreground: oklch(0.36 0.04 195);
+  --muted: oklch(0.955 0.005 100);
+  --muted-foreground: oklch(0.5 0.012 250);
+  --accent: oklch(0.94 0.018 190);
+  --accent-foreground: oklch(0.32 0.04 195);
   --destructive: oklch(0.55 0.19 27);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.9 0.008 100);
-  --input: oklch(0.9 0.008 100);
-  --ring: oklch(0.47 0.07 192);
-  --chart-1: oklch(0.47 0.07 192);
+  --border: oklch(0.905 0.007 100);
+  --input: oklch(0.905 0.007 100);
+  --ring: oklch(0.43 0.06 195);
+  --chart-1: oklch(0.43 0.06 195);
   --chart-2: oklch(0.62 0.12 55);
   --chart-3: oklch(0.55 0.14 145);
   --chart-4: oklch(0.45 0.13 28);
@@ -63,36 +65,37 @@
 }
 
 .dark {
-  --background: oklch(0.2 0.012 255);
-  --foreground: oklch(0.95 0.005 255);
-  --card: oklch(0.25 0.012 255);
-  --card-foreground: oklch(0.95 0.005 255);
-  --popover: oklch(0.25 0.012 255);
-  --popover-foreground: oklch(0.95 0.005 255);
-  --primary: oklch(0.72 0.09 190);
-  --primary-foreground: oklch(0.2 0.03 192);
-  --secondary: oklch(0.3 0.015 255);
-  --secondary-foreground: oklch(0.95 0.005 255);
-  --muted: oklch(0.3 0.015 255);
-  --muted-foreground: oklch(0.68 0.01 255);
-  --accent: oklch(0.32 0.03 190);
+  --background: #1f1f1f;
+  --foreground: oklch(0.95 0.004 250);
+  --card: #272727;
+  --card-foreground: oklch(0.95 0.004 250);
+  --popover: #272727;
+  --popover-foreground: oklch(0.95 0.004 250);
+  --primary: oklch(0.74 0.08 190);
+  --primary-foreground: oklch(0.2 0.03 195);
+  --secondary: #313131;
+  --secondary-foreground: oklch(0.95 0.004 250);
+  --muted: #313131;
+  --muted-foreground: oklch(0.68 0.01 250);
+  --accent: oklch(0.32 0.025 190);
   --accent-foreground: oklch(0.95 0.01 190);
   --destructive: oklch(0.65 0.18 27);
   --destructive-foreground: oklch(0.98 0 0);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.72 0.09 190);
+  --ring: oklch(0.74 0.08 190);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  html {
-    font-family: "Segoe UI", "Tahoma", "Noto Naskh Arabic", "Geeza Pro", "Helvetica Neue", sans-serif;
-  }
   body {
+    font-family: var(--font-sans), "Segoe UI", "Tahoma", ui-sans-serif, system-ui, sans-serif;
     @apply bg-background text-foreground;
+  }
+  ::selection {
+    background: oklch(0.43 0.06 195 / 18%);
   }
   input[type="number"]::-webkit-outer-spin-button,
   input[type="number"]::-webkit-inner-spin-button {
@@ -101,6 +104,176 @@
   }
   input[type="number"] {
     -moz-appearance: textfield;
+  }
+}
+
+/* ===== أنماط النصوص المسماة — كل نص عبر أحد هذه الأنماط ===== */
+
+@utility heading-1 {
+  font-size: 3.75rem;
+  line-height: 3.75rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+@utility heading-2 {
+  font-size: 3rem;
+  line-height: 3rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+@utility heading-3 {
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+@utility heading-4 {
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+@utility heading-5 {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+@utility heading-6 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+@utility title-1 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 500;
+}
+@utility title-2 {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 500;
+}
+@utility title-3 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+@utility title-4 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+@utility title-5 {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+@utility body-1 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+@utility body-2 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+@utility body-3 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+@utility body-4 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+@utility body-5 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+@utility body-6 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+@utility button-lg {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+}
+@utility button-md {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+@utility button-sm {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+@utility button-xsm {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+@utility caption-1 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+@utility caption-2 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+}
+@utility caption-3 {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+@utility caption-4 {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+@utility caption-5 {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 400;
+}
+
+/* تدرج عنوان البطل — الموضع الوحيد المسموح فيه التدرج (على النص فقط) */
+@utility text-hero-gradient {
+  background-image: linear-gradient(to left, #ffffff, #9b9b9b);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+@layer utilities {
+  [dir="ltr"] .text-hero-gradient {
+    background-image: linear-gradient(to right, #ffffff, #9b9b9b);
+  }
+}
+
+/* حركة مفهومة لمن يفضّل تقليلها */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
