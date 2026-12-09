@@ -1,0 +1,684 @@
+// OptiqueFlow — مخطط قاعدة البيانات (Local Hub / SQLite)
+// القرارات الموثقة:
+// - الأموال والديوبترات: أعداد صحيحة بوحدات صغرى (سنتيم / سنتي-ديوبتر ×100) — لا Float للأموال أبداً
+// - التواريخ اليومية: عمود dayKey بصيغة YYYY-MM-DD بتوقيت Africa/Casablanca + لحظة UTC للعرض
+// - JSON يخزن كنص String مع دوال تحويل (SQLite)
+// - tenantId في كل جدول تجاري — عزل المستأجرين على مستوى التطبيق
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ===================== الهوية والمنصة =====================
+
+model Tenant {
+  id            String   @id @default(uuid())
+  name          String
+  slug          String   @unique
+  status        String   @default("TRIAL") // TRIAL | ACTIVE | SUSPENDED | CANCELLED
+  defaultLocale String   @default("ar") // ar | fr
+  timezone      String   @default("Africa/Casablanca")
+  currency      String   @default("MAD")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  store Store?
+  settings TenantSetting?
+}
+
+model Store {
+  id        String   @id @default(uuid())
+  tenantId  String   @unique
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?
+  email     String?
+  address   String?
+  taxRate   Int      @default(0) // نسبة الضريبة بالألف (×1000) — قابلة للضبط عبر الإعدادات
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TenantSetting {
+  tenantId        String  @id
+  tenant          Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  defaultReorder  Int     @default(2)
+  invoicePrefix   String  @default("FAC")
+  quotePrefix     String  @default("DEV")
+  orderPrefix     String  @default("CMD")
+  salePrefix      String  @default("VTE")
+  receiptPrefix   String  @default("RCP")
+  purchasePrefix  String  @default("ACH")
+  updatedAt       DateTime @updatedAt
+}
+
+model User {
+  id           String    @id @default(uuid())
+  username     String    @unique
+  fullName     String
+  email        String?
+  phone        String?
+  passwordHash String
+  isActive     Boolean   @default(true)
+  isSuperAdmin Boolean   @default(false)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  storeUser    StoreUser?
+}
+
+model StoreUser {
+  id        String   @id @default(uuid())
+  tenantId  String
+  storeId   String
+  userId    String   @unique
+  role      String // OWNER | MANAGER | OPTICIAN | CASHIER | VIEWER
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+}
+
+// ===================== العملاء والوصفات =====================
+
+model Customer {
+  id        String    @id @default(uuid())
+  tenantId  String
+  fullName  String
+  phone     String?
+  email     String?
+  address   String?
+  notes     String?
+  status    String    @default("ACTIVE") // ACTIVE | ARCHIVED
+  createdBy String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  prescriptions Prescription[]
+  orders        OpticalOrder[]
+  sales         Sale[]
+  invoices      Invoice[]
+  payments      Payment[]
+
+  @@index([tenantId, fullName])
+  @@index([tenantId, phone])
+}
+
+model Prescription {
+  id               String   @id @default(uuid())
+  tenantId         String
+  customerId      String
+  customer        Customer @relation(fields: [customerId], references: [id])
+  prescriptionDate String // YYYY-MM-DD
+  expiryDate       String?
+  doctorName       String?
+  notes            String?
+  attachmentId     String?
+  createdBy        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  deletedAt        DateTime?
+
+  eyes   PrescriptionEye[]
+  orders OpticalOrder[]
+
+  @@index([tenantId, customerId])
+}
+
+model PrescriptionEye {
+  id             String       @id @default(uuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  eye            String // RIGHT | LEFT
+  sph            Int? // سنتي-ديوبتر ×100
+  cyl            Int? // سنتي-ديوبتر ×100
+  axis           Int? // 0..180
+  addPower       Int? // سنتي-ديوبتر ×100
+  pd             Int? // مم ×10
+  nearPd         Int? // مم ×10
+
+  @@unique([prescriptionId, eye])
+}
+
+// ===================== الكتالوج والمخزون =====================
+
+model Category {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  code      String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+
+  @@index([tenantId])
+}
+
+model Brand {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  products Product[]
+
+  @@index([tenantId])
+}
+
+model Product {
+  id            String    @id @default(uuid())
+  tenantId      String
+  categoryId    String?
+  category      Category? @relation(fields: [categoryId], references: [id])
+  brandId       String?
+  brand         Brand?     @relation(fields: [brandId], references: [id])
+  sku           String
+  barcode       String?
+  name          String
+  productType   String // FRAME | SUNGLASSES | LENS | CONTACT_LENS | ACCESSORY | SERVICE
+  description   String?
+  purchasePrice Int // سنتيم
+  sellingPrice  Int // سنتيم
+  reorderLevel  Int?
+  trackStock    Boolean   @default(true)
+  isActive      Boolean   @default(true)
+  imageKey      String?
+  createdBy     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  variants   ProductVariant[]
+  movements  StockMovement[]
+
+  @@unique([tenantId, sku])
+  @@index([tenantId, name])
+  @@index([tenantId, barcode])
+  @@index([tenantId, productType])
+}
+
+model ProductVariant {
+  id            String  @id @default(uuid())
+  tenantId      String
+  productId     String
+  product       Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantSku    String?
+  color         String?
+  size          String?
+  model         String?
+  shape         String?
+  material      String?
+  purchasePrice Int? // سنتيم
+  sellingPrice  Int? // سنتيم
+  isActive      Boolean @default(true)
+
+  @@index([tenantId, productId])
+}
+
+model StockMovement {
+  id            String   @id @default(uuid())
+  tenantId      String
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id])
+  variantId     String?
+  movementType  String // PURCHASE_RECEIPT | SALE | CUSTOMER_RETURN | SUPPLIER_RETURN | ADJUSTMENT_IN | ADJUSTMENT_OUT | RESERVATION | RESERVATION_RELEASE
+  quantity      Int // موجب = دخول، سالب = خروج
+  unitCost      Int? // سنتيم — لقطة التكلفة
+  referenceType String? // SALE | ORDER | PURCHASE_ORDER | ADJUSTMENT | RESERVATION | RECEIPT
+  referenceId   String?
+  reason        String?
+  occurredAt    DateTime @default(now())
+  occurredDay   String // YYYY-MM-DD محلي
+  createdBy     String?
+  eventId       String? @unique
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, productId])
+  @@index([tenantId, occurredDay])
+}
+
+model StockReservation {
+  id        String   @id @default(uuid())
+  tenantId  String
+  productId String
+  variantId String?
+  orderId   String
+  order     OpticalOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  quantity  Int
+  status    String   @default("ACTIVE") // ACTIVE | RELEASED | CONSUMED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId, orderId])
+}
+
+// ===================== المختبرات والطلبات البصرية =====================
+
+model Lab {
+  id          String   @id @default(uuid())
+  tenantId    String
+  name        String
+  phone       String?
+  contactName String?
+  address     String?
+  notes       String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orders OpticalOrder[]
+
+  @@index([tenantId])
+}
+
+model OpticalOrder {
+  id                   String    @id @default(uuid())
+  tenantId             String
+  customerId           String
+  customer             Customer  @relation(fields: [customerId], references: [id])
+  prescriptionId       String?
+  prescription         Prescription? @relation(fields: [prescriptionId], references: [id])
+  labId                String?
+  lab                  Lab?      @relation(fields: [labId], references: [id])
+  orderNumber          String
+  status               String    @default("PENDING") // DRAFT | PENDING | SENT_TO_LAB | RECEIVED_FROM_LAB | IN_PREPARATION | QUALITY_CHECK | READY_FOR_PICKUP | DELIVERED | CANCELLED
+  prescriptionSnapshot String? // JSON لقطة الوصفة وقت الطلب
+  promisedAt           String? // YYYY-MM-DD موعد التسليم المتوقع
+  subtotal             Int // سنتيم
+  discountAmount       Int       @default(0)
+  totalAmount          Int // سنتيم بعد الخصم
+  depositAmount        Int       @default(0) // سنتيم — للعرض فقط، الدفعات الفعلية في Payment
+  notes                String?
+  createdBy            String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  cancelledAt          DateTime?
+  deliveredAt          DateTime?
+
+  items         OrderItem[]
+  statusHistory OrderStatusHistory[]
+  reservations  StockReservation[]
+  sale          Sale?
+  invoice       Invoice?
+
+  @@unique([tenantId, orderNumber])
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+}
+
+model OrderItem {
+  id                 String       @id @default(uuid())
+  tenantId           String
+  orderId            String
+  order              OpticalOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId          String?
+  variantId          String?
+  itemType           String // FRAME | LENS | SERVICE | ACCESSORY | OTHER
+  descriptionSnapshot String
+  skuSnapshot        String?
+  quantity           Int
+  unitPrice          Int // سنتيم
+  unitCostSnapshot   Int? // سنتيم
+  totalAmount        Int // سنتيم
+  lensSpecification  String? // JSON مواصفات العدسة
+}
+
+model OrderStatusHistory {
+  id         String       @id @default(uuid())
+  tenantId   String
+  orderId    String
+  order      OpticalOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus String?
+  toStatus   String
+  note       String?
+  changedBy  String?
+  changedAt  DateTime     @default(now())
+}
+
+// ===================== المبيعات والفواتير والمدفوعات =====================
+
+model Sale {
+  id             String    @id @default(uuid())
+  tenantId       String
+  customerId     String?
+  customer       Customer? @relation(fields: [customerId], references: [id])
+  opticalOrderId String? @unique
+  opticalOrder   OpticalOrder? @relation(fields: [opticalOrderId], references: [id])
+  saleNumber     String
+  status         String    @default("COMPLETED") // DRAFT | COMPLETED | VOIDED | PARTIALLY_RETURNED | RETURNED
+  subtotal       Int // سنتيم
+  discountAmount Int       @default(0)
+  taxAmount      Int       @default(0)
+  totalAmount    Int // سنتيم
+  soldAt         DateTime  @default(now())
+  soldDay        String // YYYY-MM-DD محلي
+  createdBy      String?
+  createdAt      DateTime  @default(now())
+
+  items    SaleItem[]
+  invoices Invoice[]
+
+  @@unique([tenantId, saleNumber])
+  @@index([tenantId, soldDay])
+  @@index([tenantId, customerId])
+}
+
+model SaleItem {
+  id                 String  @id @default(uuid())
+  tenantId           String
+  saleId             String
+  sale               Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId          String?
+  variantId          String?
+  descriptionSnapshot String
+  skuSnapshot        String?
+  quantity           Int
+  unitPrice          Int // سنتيم
+  unitCostSnapshot   Int? // سنتيم
+  discountAmount     Int   @default(0)
+  taxAmount          Int   @default(0)
+  lineTotal          Int // سنتيم
+}
+
+model Invoice {
+  id                String    @id @default(uuid())
+  tenantId          String
+  saleId            String?
+  sale              Sale?     @relation(fields: [saleId], references: [id])
+  customerId        String?
+  customer          Customer? @relation(fields: [customerId], references: [id])
+  opticalOrderId    String? @unique
+  invoiceNumber     String
+  status            String    @default("DRAFT") // DRAFT | ISSUED | VOIDED | CREDITED
+  isCreditNote      Boolean   @default(false)
+  originalInvoiceId String?
+  issueDate         String? // YYYY-MM-DD
+  dueDate           String? // YYYY-MM-DD
+  subtotal          Int // سنتيم
+  discountAmount    Int       @default(0)
+  taxAmount         Int       @default(0)
+  totalAmount       Int // سنتيم
+  issuedBy          String?
+  issuedAt          DateTime?
+  createdBy         String?
+  createdAt         DateTime  @default(now())
+
+  allocations PaymentAllocation[]
+  order       OpticalOrder?     @relation(fields: [opticalOrderId], references: [id])
+
+  @@unique([tenantId, invoiceNumber])
+  @@index([tenantId, status])
+  @@index([tenantId, customerId])
+}
+
+model Payment {
+  id                String    @id @default(uuid())
+  tenantId          String
+  paymentNumber     String
+  paymentMethod     String // CASH | CARD | BANK_TRANSFER | CHEQUE | OTHER
+  amount            Int // سنتيم — موجب، والعملية العكسية سجل سالب
+  currency          String    @default("MAD")
+  customerId        String?
+  customer          Customer? @relation(fields: [customerId], references: [id])
+  orderId           String? // لربط عرابين الطلب
+  paidAt            DateTime  @default(now())
+  paidDay           String // YYYY-MM-DD محلي
+  reference         String?
+  note              String?
+  status            String    @default("COMPLETED") // COMPLETED | REVERSED
+  receivedBy        String?
+  reversedPaymentId String?
+  createdAt         DateTime  @default(now())
+
+  allocations PaymentAllocation[]
+
+  @@unique([tenantId, paymentNumber])
+  @@index([tenantId, paidDay])
+  @@index([tenantId, customerId])
+  @@index([tenantId, orderId])
+}
+
+model PaymentAllocation {
+  id              String  @id @default(uuid())
+  tenantId        String
+  paymentId       String
+  payment         Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoiceId       String
+  invoice         Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  allocatedAmount Int // سنتيم
+  createdAt       DateTime @default(now())
+
+  @@unique([paymentId, invoiceId])
+}
+
+// ===================== الصندوق والمصروفات =====================
+
+model CashSession {
+  id              String    @id @default(uuid())
+  tenantId        String
+  openedBy        String
+  openedAt        DateTime  @default(now())
+  openedDay       String // YYYY-MM-DD محلي
+  openingBalance  Int // سنتيم
+  status          String    @default("OPEN") // OPEN | CLOSED
+  closedBy         String?
+  closedAt         DateTime?
+  expectedBalance Int? // سنتيم
+  actualBalance   Int? // سنتيم
+  variance        Int? // سنتيم
+
+  movements CashMovement[]
+
+  @@index([tenantId, status])
+}
+
+model CashMovement {
+  id             String      @id @default(uuid())
+  tenantId       String
+  cashSessionId  String
+  cashSession    CashSession @relation(fields: [cashSessionId], references: [id], onDelete: Cascade)
+  movementType   String // OPENING | PAYMENT_IN | EXPENSE | DEPOSIT | WITHDRAWAL | ADJUSTMENT | REFUND
+  amount         Int // سنتيم — موجب للداخل وسالب للخارج (حسب النوع)
+  sourceType     String?
+  sourceId       String?
+  reason         String?
+  createdBy      String?
+  createdAt      DateTime    @default(now())
+  createdDay     String // YYYY-MM-DD محلي
+
+  @@index([tenantId, createdDay])
+}
+
+model Expense {
+  id            String   @id @default(uuid())
+  tenantId      String
+  category      String // مثال: LOYER | ELECTRICITE | TRANSPORT | AUTRE
+  description   String
+  amount        Int // سنتيم
+  expenseDate   String // YYYY-MM-DD
+  paymentMethod String // CASH | CARD | BANK_TRANSFER | CHEQUE | OTHER
+  createdBy     String?
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, expenseDate])
+}
+
+// ===================== الموردون والمشتريات =====================
+
+model Supplier {
+  id            String   @id @default(uuid())
+  tenantId      String
+  name          String
+  phone         String?
+  email         String?
+  address       String?
+  taxIdentifier String?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  purchaseOrders PurchaseOrder[]
+  bills          SupplierBill[]
+  payments       SupplierPayment[]
+
+  @@index([tenantId, name])
+}
+
+model PurchaseOrder {
+  id          String   @id @default(uuid())
+  tenantId    String
+  supplierId  String
+  supplier    Supplier @relation(fields: [supplierId], references: [id])
+  orderNumber String
+  status      String   @default("DRAFT") // DRAFT | SENT | PARTIALLY_RECEIVED | RECEIVED | CANCELLED
+  orderedAt   String // YYYY-MM-DD
+  expectedAt  String? // YYYY-MM-DD
+  totalAmount Int // سنتيم
+  notes       String?
+  createdBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items PurchaseOrderItem[]
+
+  @@unique([tenantId, orderNumber])
+  @@index([tenantId, status])
+}
+
+model PurchaseOrderItem {
+  id              String        @id @default(uuid())
+  tenantId        String
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  productId       String
+  variantId       String?
+  quantityOrdered Int
+  quantityReceived Int        @default(0)
+  unitCost        Int // سنتيم
+
+  @@index([tenantId, purchaseOrderId])
+}
+
+model SupplierBill {
+  id              String   @id @default(uuid())
+  tenantId        String
+  supplierId      String
+  supplier        Supplier @relation(fields: [supplierId], references: [id])
+  purchaseOrderId String?
+  billNumber      String
+  billDate        String // YYYY-MM-DD
+  totalAmount     Int // سنتيم
+  paidAmount      Int      @default(0) // سنتيم
+  notes           String?
+  createdAt        DateTime @default(now())
+
+  payments SupplierPayment[]
+
+  @@index([tenantId, supplierId])
+}
+
+model SupplierPayment {
+  id            String       @id @default(uuid())
+  tenantId      String
+  supplierId    String
+  supplier      Supplier     @relation(fields: [supplierId], references: [id])
+  supplierBillId String?
+  bill          SupplierBill? @relation(fields: [supplierBillId], references: [id])
+  amount        Int // سنتيم
+  method        String // CASH | CARD | BANK_TRANSFER | CHEQUE | OTHER
+  reference     String?
+  createdBy     String?
+  createdAt     DateTime @default(now())
+
+  @@index([tenantId, supplierId])
+}
+
+// ===================== الترقيم والتدقيق والنظام =====================
+
+model NumberSequence {
+  id           String   @id @default(uuid())
+  tenantId     String
+  documentType String // ORDER | SALE | INVOICE | PAYMENT | QUOTE | PURCHASE
+  periodKey    String // مثال: 2026-12
+  nextNumber   Int      @default(1)
+  updatedAt    DateTime @updatedAt
+
+  @@unique([tenantId, documentType, periodKey])
+}
+
+model AuditLog {
+  id              String   @id @default(uuid())
+  tenantId        String
+  actorUserId     String?
+  action          String
+  entityType      String
+  entityId        String?
+  beforeSnapshot  String? // JSON — بدون بيانات طبية حساسة
+  afterSnapshot   String? // JSON — بدون بيانات طبية حساسة
+  occurredAt      DateTime @default(now())
+  occurredDay     String // YYYY-MM-DD محلي
+  correlationId   String?
+
+  @@index([tenantId, occurredAt])
+}
+
+model SyncOutbox {
+  id              String    @id @default(uuid())
+  tenantId        String
+  eventId         String    @unique
+  entityType      String
+  entityId        String
+  eventType       String
+  aggregateVersion Int      @default(1)
+  payload         String // JSON
+  payloadHash      String?
+  status          String    @default("PENDING") // PENDING | SENDING | SYNCED | FAILED | NEEDS_REVIEW
+  attempts        Int       @default(0)
+  nextRetryAt     DateTime?
+  lastErrorCode   String?
+  createdAt       DateTime  @default(now())
+  syncedAt        DateTime?
+
+  @@index([tenantId, status])
+}
+
+model Attachment {
+  id            String   @id @default(uuid())
+  tenantId      String
+  fileName      String
+  storageKey    String // مفتاح عشوائي — ليس مساراً يختاره المستخدم
+  mimeType      String
+  fileSize      Int
+  checksumSha256 String?
+  uploadedBy    String?
+  uploadedAt    DateTime @default(now())
+  syncStatus    String   @default("PENDING") // PENDING | SYNCED | FAILED
+
+  @@index([tenantId])
+}
+
+model BackupRecord {
+  id              String   @id @default(uuid())
+  tenantId        String
+  backupType      String   @default("LOCAL") // LOCAL | CLOUD
+  storageReference String
+  checksumSha256  String?
+  sizeBytes       Int
+  status          String   @default("SUCCESS") // SUCCESS | FAILED
+  createdAt       DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
