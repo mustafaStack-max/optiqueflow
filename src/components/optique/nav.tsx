@@ -1,11 +1,11 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   LayoutDashboard, Users, FileHeart, Glasses, Boxes, Package,
   ShoppingCart, Receipt, Truck, ClipboardList, Wallet, BarChart3,
-  RefreshCcw, UserCog, Settings, Menu, LogOut, KeyRound, Languages,
+  RefreshCcw, UserCog, Settings, LogOut, KeyRound, Languages,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
@@ -13,6 +13,7 @@ import { api } from '@/lib/api-client'
 import { can, useSession, type SessionUser } from './auth-context'
 import { cn } from '@/lib/utils'
 import { displayDateTime } from '@/lib/tz'
+import { BrandMark } from './shared/brand-mark'
 
 export type SectionId =
   | 'dashboard' | 'customers' | 'prescriptions' | 'orders' | 'products'
@@ -55,11 +56,14 @@ export function Sidebar({
   onNavigate,
   user,
   storeName,
+  stagger = false,
 }: {
   active: SectionId
   onNavigate: (id: SectionId) => void
   user: SessionUser
   storeName: string
+  /** تفعيل متتابع لعناصر القائمة — عند فتح درج الجوال فقط */
+  stagger?: boolean
 }) {
   const { t } = useI18n()
   const items = useMemo(() => NAV.filter((n) => canAny(user, n.perm)), [user])
@@ -69,42 +73,67 @@ export function Sidebar({
     { key: 'system', label: t('nav.system') },
   ]
 
+  let order = 0
+
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-3 border-b px-4 py-4">
-        <div className="rounded-xl bg-primary p-2">
-          <Glasses className="size-5 text-primary-foreground" />
+      {/* العلامة */}
+      <div className="flex items-center gap-3 px-4 py-4">
+        <div className="shrink-0 rounded-xl bg-primary p-2 text-primary-foreground shadow-sm">
+          <BrandMark className="size-5" />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-card-foreground">OptiqueFlow</p>
-          <p className="truncate text-xs text-muted-foreground">{storeName}</p>
+          <p className="title-3 truncate text-card-foreground">OptiqueFlow</p>
+          <p className="caption-5 truncate text-muted-foreground">{storeName}</p>
         </div>
       </div>
-      <nav className="flex-1 overflow-y-auto scrollbar-thin p-3">
+
+      <nav className="flex-1 overflow-y-auto scrollbar-thin p-3" aria-label={t('nav.work')}>
         {groups.map((g) => {
           const groupItems = items.filter((i) => i.group === g.key)
           if (!groupItems.length) return null
           return (
-            <div key={g.key} className="mb-4">
-              <p className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+            <div key={g.key} className="mb-4 last:mb-0">
+              <p className="caption-4 mb-1.5 px-3 uppercase tracking-wide text-muted-foreground/70">
                 {g.label}
               </p>
               <div className="space-y-0.5">
-                {groupItems.map((item) => (
-                  <button
-                    key={item.id}
-                    onClick={() => onNavigate(item.id)}
-                    className={cn(
-                      'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
-                      active === item.id
-                        ? 'bg-primary text-primary-foreground shadow-sm'
-                        : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                    )}
-                  >
-                    {item.icon}
-                    <span className="truncate">{t(item.labelKey as never)}</span>
-                  </button>
-                ))}
+                {groupItems.map((item) => {
+                  const isActive = active === item.id
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => onNavigate(item.id)}
+                      aria-current={isActive ? 'page' : undefined}
+                      style={
+                        stagger
+                          ? {
+                              animationDelay: `${Math.min(order++ * 28, 400)}ms`,
+                            }
+                          : undefined
+                      }
+                      className={cn(
+                        'relative flex h-11 w-full items-center gap-3 rounded-lg px-3 text-start outline-offset-2 transition-colors duration-300 ease-brand',
+                        stagger &&
+                          'animate-in fade-in slide-in-from-bottom-6 fill-mode-backwards duration-500 ease-brand',
+                        isActive
+                          ? 'bg-primary/10 text-primary'
+                          : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground active:scale-[0.99]'
+                      )}
+                    >
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute start-1 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-primary"
+                        />
+                      )}
+                      <span className={cn('shrink-0 transition-transform duration-300 ease-brand', isActive && 'scale-110')}>
+                        {item.icon}
+                      </span>
+                      <span className={cn('title-4 truncate', isActive && 'font-semibold')}>{t(item.labelKey as never)}</span>
+                    </button>
+                  )
+                })}
               </div>
             </div>
           )
@@ -114,18 +143,41 @@ export function Sidebar({
   )
 }
 
+/** زر القائمة — خطّان يتحوّلان بين حالتي الفتح والإغلاق */
+function MenuToggle({ open }: { open: boolean }) {
+  return (
+    <span className="relative flex size-5 items-center justify-center" aria-hidden="true">
+      <span
+        className={cn(
+          'absolute h-0.5 w-5 rounded-full bg-current transition-all duration-300 ease-brand',
+          open ? 'rotate-45' : '-translate-y-[3.5px] rotate-0'
+        )}
+      />
+      <span
+        className={cn(
+          'absolute h-0.5 w-5 rounded-full bg-current transition-all duration-300 ease-brand',
+          open ? '-rotate-45' : 'translate-y-[3.5px] rotate-0'
+        )}
+      />
+    </span>
+  )
+}
+
 type SyncStatus = { pending: number; dbOk: boolean }
 
 export function Topbar({
+  sidebarOpen,
   onToggleSidebar,
   onOpenPassword,
 }: {
+  sidebarOpen: boolean
   onToggleSidebar: () => void
   onOpenPassword: () => void
 }) {
   const { t, lang, setLang } = useI18n()
   const { session, logout } = useSession()
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
 
   const sync = useQuery<SyncStatus>({
     queryKey: ['sync-chip'],
@@ -136,10 +188,26 @@ export function Topbar({
 
   const pending = sync.data?.pending ?? 0
 
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
+
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card/80 px-3 backdrop-blur sm:px-5">
-      <Button variant="ghost" size="icon" className="lg:hidden" onClick={onToggleSidebar} aria-label="menu">
-        <Menu className="size-5" />
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card/70 px-3 backdrop-blur-lg sm:px-5">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="lg:hidden"
+        onClick={onToggleSidebar}
+        aria-label={t('nav.work')}
+        aria-expanded={sidebarOpen}
+      >
+        <MenuToggle open={sidebarOpen} />
       </Button>
 
       <div className="flex-1" />
@@ -147,66 +215,83 @@ export function Topbar({
       {/* شارة المزامنة */}
       <div
         className={cn(
-          'hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium sm:flex',
+          'caption-4 hidden items-center gap-1.5 rounded-full border px-3 py-1 sm:flex',
           pending > 0
             ? 'border-amber-500/30 bg-amber-500/10 text-amber-700'
             : 'border-emerald-600/25 bg-emerald-600/10 text-emerald-700'
         )}
         title={t('dashboard.localMode')}
       >
-        <span className={cn('size-2 rounded-full', pending > 0 ? 'bg-amber-500' : 'bg-emerald-500')} />
+        <span
+          className={cn(
+            'size-2 rounded-full',
+            pending > 0 ? 'bg-amber-500' : 'bg-emerald-500'
+          )}
+        />
         <span className="tabular">
           {t('dashboard.pendingSync')}: {pending}
         </span>
       </div>
 
-      <Button variant="ghost" size="sm" onClick={() => setLang(lang === 'ar' ? 'fr' : 'ar')} className="gap-1.5 font-semibold">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => setLang(lang === 'ar' ? 'fr' : 'ar')}
+        className="gap-1.5"
+      >
         <Languages className="size-4" />
-        <span className="hidden sm:inline">{lang === 'ar' ? 'FR' : 'عربية'}</span>
+        <span className="button-sm hidden sm:inline">{lang === 'ar' ? 'FR' : 'عربية'}</span>
       </Button>
 
       {/* قائمة المستخدم */}
-      <div className="relative">
+      <div ref={menuRef} className="relative">
         <button
           onClick={() => setMenuOpen((s) => !s)}
-          className="flex items-center gap-2 rounded-full border bg-muted/50 py-1 ps-1 pe-3 hover:bg-accent"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          className="flex items-center gap-2 rounded-full border bg-background py-1 ps-1 pe-3 transition-colors duration-300 ease-brand hover:bg-accent"
         >
           <span className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
             {session?.user.fullName?.[0] || '؟'}
           </span>
-          <span className="hidden max-w-[120px] truncate text-sm font-medium sm:block">
+          <span className="title-4 hidden max-w-[120px] truncate sm:block">
             {session?.user.fullName}
           </span>
         </button>
         {menuOpen && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-            <div className="absolute end-0 top-full z-50 mt-1 w-56 rounded-xl border bg-popover p-1.5 shadow-lg">
-              <div className="border-b px-3 py-2">
-                <p className="truncate text-sm font-semibold">{session?.user.fullName}</p>
-                <p className="truncate text-xs text-muted-foreground">
+            <div
+              role="menu"
+              className="animate-in fade-in zoom-in-95 absolute end-0 top-full z-50 mt-1.5 w-56 rounded-xl border bg-popover p-1.5 shadow-lg fill-mode-backwards duration-300 ease-brand"
+            >
+              <div className="px-3 py-2.5">
+                <p className="title-4 truncate font-semibold">{session?.user.fullName}</p>
+                <p className="caption-5 truncate text-muted-foreground">
                   {session?.user.username} · {displayDateTime(new Date(), lang)}
                 </p>
               </div>
               <button
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-accent"
+                role="menuitem"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-start transition-colors duration-300 ease-brand hover:bg-accent"
                 onClick={() => {
                   setMenuOpen(false)
                   onOpenPassword()
                 }}
               >
                 <KeyRound className="size-4" />
-                {t('auth.changePassword')}
+                <span className="title-4">{t('auth.changePassword')}</span>
               </button>
               <button
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-destructive hover:bg-destructive/10"
+                role="menuitem"
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-start text-destructive transition-colors duration-300 ease-brand hover:bg-destructive/10"
                 onClick={() => {
                   setMenuOpen(false)
                   logout()
                 }}
               >
                 <LogOut className="size-4" />
-                {t('auth.logout')}
+                <span className="title-4">{t('auth.logout')}</span>
               </button>
             </div>
           </>

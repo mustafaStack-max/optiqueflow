@@ -25,7 +25,7 @@ export function Shell({
   if (!session) return <PageLoader />
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-dvh bg-background">
       {/* الشريط الجانبي — ثابت على الشاشات الكبيرة */}
       <aside className="hidden w-60 shrink-0 border-e bg-card lg:block">
         <Sidebar
@@ -36,9 +36,12 @@ export function Shell({
         />
       </aside>
 
-      {/* الشريط الجانبي — Drawer على الجوال */}
+      {/* الشريط الجانبي — درج كامل الارتفاع على الجوال */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="start" className="w-64 p-0">
+        <SheetContent
+          side="start"
+          className="w-64 gap-0 border-e bg-background/95 p-0 backdrop-blur-xl"
+        >
           <SheetTitle className="sr-only">{t('nav.work')}</SheetTitle>
           <Sidebar
             active={active}
@@ -48,12 +51,17 @@ export function Shell({
             }}
             user={session.user}
             storeName={session.store.name}
+            stagger
           />
         </SheetContent>
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar onToggleSidebar={() => setMobileOpen(true)} onOpenPassword={onOpenPassword} />
+        <Topbar
+          sidebarOpen={mobileOpen}
+          onToggleSidebar={() => setMobileOpen((s) => !s)}
+          onOpenPassword={onOpenPassword}
+        />
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6">{children}</main>
       </div>
     </div>
