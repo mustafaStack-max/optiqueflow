@@ -5,9 +5,18 @@ import { cn } from '@/lib/utils'
 
 /**
  * سطر الشعار — تفعيل كلمة بكلمة بترتيب القراءة عند دخول مجال الرؤية.
- * مع prefers-reduced-motion يظهر النص بلونه الكامل مباشرة (عبر CSS — راجع globals.css).
+ * tone='on-dark' للخلفيات الداكنة (أبيض) و'tone=on-surface' للخلفيات التيمية (حبر).
+ * مع prefers-reduced-motion يظهر النص بلونه الكامل فوراً (انتقال لحظي — راجع globals.css).
  */
-export function TaglineReveal({ text, className }: { text: string; className?: string }) {
+export function TaglineReveal({
+  text,
+  className,
+  tone = 'on-dark',
+}: {
+  text: string
+  className?: string
+  tone?: 'on-dark' | 'on-surface'
+}) {
   const ref = useRef<HTMLParagraphElement>(null)
   const [active, setActive] = useState(false)
 
@@ -28,6 +37,8 @@ export function TaglineReveal({ text, className }: { text: string; className?: s
   }, [])
 
   const words = text.split(' ')
+  const full = tone === 'on-dark' ? 'text-white' : 'text-ink'
+  const muted = tone === 'on-dark' ? 'text-white/30' : 'text-ink/30'
 
   return (
     <p ref={ref} className={cn('mx-auto max-w-xl text-center', className)}>
@@ -37,7 +48,7 @@ export function TaglineReveal({ text, className }: { text: string; className?: s
           style={{ transitionDelay: `${i * 60}ms` }}
           className={cn(
             'tagline-word transition-colors duration-500 ease-brand',
-            active ? 'text-white' : 'text-white/30'
+            active ? full : muted
           )}
         >
           {word}

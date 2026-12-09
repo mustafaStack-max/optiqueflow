@@ -34,10 +34,21 @@
   --radius-xl: calc(var(--radius) + 4px);
   /* منحنى الحركة الأساسي — بداية سريعة وصول متباطئ */
   --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
+  /* لوحة الأتيليه الفاخرة — الصفحات العامة (المتجر والدخول) */
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-cream: var(--cream);
+  --color-ink: var(--ink);
+  --font-display: var(--font-amiri), "Times New Roman", serif;
 }
 
 :root {
   --radius: 0.75rem;
+  /* لوحة الأتيليه — الوضع الفاتح */
+  --gold: #b08d45;
+  --gold-soft: #a98b4f;
+  --cream: #faf7f0;
+  --ink: #131c2b;
   --background: oklch(0.981 0.002 100);
   --foreground: oklch(0.24 0.012 250);
   --card: oklch(1 0 0);
@@ -65,6 +76,11 @@
 }
 
 .dark {
+  /* لوحة الأتيليه — الوضع الليلي (خلفيات B4 فقط) */
+  --gold: #c9a961;
+  --gold-soft: #b89b5e;
+  --cream: #181818;
+  --ink: #f2f0ea;
   --background: #1f1f1f;
   --foreground: oklch(0.95 0.004 250);
   --card: #272727;
@@ -259,9 +275,18 @@
   -webkit-background-clip: text;
   color: transparent;
 }
+@utility text-hero-gradient-ink {
+  background-image: linear-gradient(to left, #131c2b, #666666);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
 @layer utilities {
   [dir="ltr"] .text-hero-gradient {
     background-image: linear-gradient(to right, #ffffff, #9b9b9b);
+  }
+  [dir="ltr"] .text-hero-gradient-ink {
+    background-image: linear-gradient(to right, #131c2b, #666666);
   }
 }
 
@@ -275,9 +300,8 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  /* كلمات سطر الشعار تظهر بلونها الكامل مباشرة بلا تفعيل متتابع */
+  /* كلمات سطر الشعار تظهر بلونها الكامل فور دخولها مجال الرؤية — بلا تتابع */
   .tagline-word {
-    color: #ffffff !important;
     transition: none !important;
   }
 }

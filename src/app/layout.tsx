@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Alexandria } from "next/font/google";
+import { Alexandria, Amiri } from "next/font/google";
 import "./globals.css";
 
 const alexandria = Alexandria({
@@ -8,21 +8,32 @@ const alexandria = Alexandria({
   display: "swap",
 });
 
+const amiri = Amiri({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "700"],
+  style: ["normal"],
+  variable: "--font-amiri",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "OptiqueFlow — إدارة محلات البصريات",
+  title: "OptiqueFlow — أتيليه البصريات",
   description:
-    "نظام إدارة محل البصريات: العملاء، الوصفات، الطلبات، المخزون، المبيعات والصندوق",
+    "متجر بصريات فاخر ونظام متكامل: الفحص، الوصفات، الإطارات، نقطة البيع، المخزون والتقارير",
   applicationName: "OptiqueFlow",
   openGraph: {
-    title: "OptiqueFlow — إدارة محلات البصريات",
+    title: "OptiqueFlow — أتيليه البصريات",
     description:
-      "نظام إدارة محل البصريات: العملاء، الوصفات، الطلبات، المخزون، المبيعات والصندوق",
+      "متجر بصريات فاخر ونظام متكامل: الفحص، الوصفات، الإطارات، نقطة البيع، المخزون والتقارير",
     type: "website",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c3d3d",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf7f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#181818" },
+  ],
 };
 
 export default function RootLayout({
@@ -33,7 +44,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <body
-        className={`${alexandria.variable} min-h-screen bg-background text-foreground antialiased`}
+        className={`${alexandria.variable} ${amiri.variable} min-h-screen bg-background text-foreground antialiased`}
       >
         {children}
       </body>
