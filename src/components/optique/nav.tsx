@@ -14,6 +14,7 @@ import { can, useSession, type SessionUser } from './auth-context'
 import { cn } from '@/lib/utils'
 import { displayDateTime } from '@/lib/tz'
 import { BrandMark } from './shared/brand-mark'
+import { ThemeToggle } from './shared/theme-toggle'
 
 export type SectionId =
   | 'dashboard' | 'customers' | 'prescriptions' | 'orders' | 'products'
@@ -232,6 +233,8 @@ export function Topbar({
           {t('dashboard.pendingSync')}: {pending}
         </span>
       </div>
+
+      <ThemeToggle className="size-8" />
 
       <Button
         variant="ghost"
