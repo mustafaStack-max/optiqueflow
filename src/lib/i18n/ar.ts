@@ -81,6 +81,13 @@ export const ar = {
   'auth.passwordMismatch': 'كلمتا المرور غير متطابقتين',
   'auth.passwordTooShort': 'كلمة المرور يجب أن تكون 6 أحرف على الأقل',
   'auth.wrongCurrent': 'كلمة المرور الحالية غير صحيحة',
+  'auth.heroLine1': 'رؤية أوضح لمحلك،',
+  'auth.heroLine2': 'وإدارة أدقّ ليومك.',
+  'auth.heroSub': 'تابع العملاء والوصفات والطلبات والمخزون من شاشة واحدة.',
+  'auth.revealTagline': 'بيانات محلك محفوظة محلياً — تعمل حتى بدون اتصال، وجاهزة للمزامنة متى شئت.',
+  'auth.footerNote': 'OptiqueFlow 1.0.0 · وضع محلي',
+  'auth.showPassword': 'إظهار كلمة المرور',
+  'auth.hidePassword': 'إخفاء كلمة المرور',
   'auth.signingIn': 'جارٍ تسجيل الدخول…',
 
   // ===== nav =====

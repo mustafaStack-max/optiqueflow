@@ -81,6 +81,13 @@ export const fr: Dict = {
   'auth.passwordMismatch': 'Les mots de passe ne correspondent pas',
   'auth.passwordTooShort': 'Le mot de passe doit contenir au moins 6 caractères',
   'auth.wrongCurrent': 'Mot de passe actuel incorrect',
+  'auth.heroLine1': 'Une vision plus nette',
+  'auth.heroLine2': 'pour votre magasin.',
+  'auth.heroSub': 'Suivez clients, ordonnances, commandes et stock depuis un seul écran.',
+  'auth.revealTagline': 'Les données de votre magasin restent locales — elles fonctionnent hors ligne et se synchronisent quand vous le souhaitez.',
+  'auth.footerNote': 'OptiqueFlow 1.0.0 · mode local',
+  'auth.showPassword': 'Afficher le mot de passe',
+  'auth.hidePassword': 'Masquer le mot de passe',
   'auth.signingIn': 'Connexion en cours…',
 
   'nav.dashboard': 'Tableau de bord',
