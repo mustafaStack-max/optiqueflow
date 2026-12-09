@@ -11,6 +11,7 @@ import { useI18n } from '@/lib/i18n'
 import { Money } from '../shared/money'
 import { KpiCard, SectionHeader, StatusBadge, ORDER_TONES } from '../shared/ui'
 import { ErrorState } from '../shared/states'
+import { Skeleton } from '@/components/ui/skeleton'
 import { displayDate, displayDateTime } from '@/lib/tz'
 import type { SectionId } from '../nav'
 
@@ -53,11 +54,36 @@ export function DashboardSection({ onNavigate }: { onNavigate: (id: SectionId) =
 
   if (query.isError) return <ErrorState onRetry={() => query.refetch()} />
   if (query.isLoading || !query.data) {
+    // هيكل تحميل مطابق للمخطط الحقيقي — بطاقات KPI ثم قائمتان
     return (
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="h-28 animate-pulse rounded-xl bg-muted" />
-        ))}
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="rounded-xl border bg-card p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="w-full space-y-2">
+                  <Skeleton className="h-3.5 w-3/4" />
+                  <Skeleton className="h-6 w-1/2" />
+                </div>
+                <Skeleton className="size-9 shrink-0 rounded-lg" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <div key={i} className="rounded-xl border bg-card shadow-sm">
+              <div className="border-b px-4 py-3.5">
+                <Skeleton className="h-4 w-1/3" />
+              </div>
+              <div className="space-y-3 p-4">
+                {Array.from({ length: 3 }).map((_, j) => (
+                  <Skeleton key={j} className="h-10 w-full" />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     )
   }
@@ -136,7 +162,7 @@ export function DashboardSection({ onNavigate }: { onNavigate: (id: SectionId) =
         {/* الطلبات المتأخرة */}
         <div className="rounded-xl border bg-card shadow-sm">
           <div className="flex items-center justify-between border-b px-4 py-3">
-            <h3 className="text-sm font-bold">{t('dashboard.overdueTable')}</h3>
+            <h3 className="body-4">{t('dashboard.overdueTable')}</h3>
             <Button variant="ghost" size="sm" onClick={() => onNavigate('orders')}>
               {t('dashboard.viewAll')}
             </Button>
@@ -148,7 +174,7 @@ export function DashboardSection({ onNavigate }: { onNavigate: (id: SectionId) =
               {d.overdueOrders.map((o) => (
                 <li key={o.id} className="flex items-center justify-between gap-2 px-4 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{o.customer.fullName}</p>
+                    <p className="truncate title-4">{o.customer.fullName}</p>
                     <p className="truncate text-xs text-muted-foreground" dir="ltr">
                       {o.orderNumber}
                     </p>
@@ -166,7 +192,7 @@ export function DashboardSection({ onNavigate }: { onNavigate: (id: SectionId) =
         {/* منتجات تحت حد الطلب */}
         <div className="rounded-xl border bg-card shadow-sm">
           <div className="flex items-center justify-between border-b px-4 py-3">
-            <h3 className="text-sm font-bold">{t('dashboard.lowStock')}</h3>
+            <h3 className="body-4">{t('dashboard.lowStock')}</h3>
             <Button variant="ghost" size="sm" onClick={() => onNavigate('inventory')}>
               {t('dashboard.viewAll')}
             </Button>
@@ -178,7 +204,7 @@ export function DashboardSection({ onNavigate }: { onNavigate: (id: SectionId) =
               {d.lowStockProducts.slice(0, 6).map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-2 px-4 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{p.name}</p>
+                    <p className="truncate title-4">{p.name}</p>
                     <p className="truncate text-xs text-muted-foreground" dir="ltr">{p.sku}</p>
                   </div>
                   <span className="flex shrink-0 items-center gap-1.5 text-sm">
@@ -196,7 +222,7 @@ export function DashboardSection({ onNavigate }: { onNavigate: (id: SectionId) =
         {/* الصندوق والمزامنة */}
         <div className="space-y-4">
           <div className="rounded-xl border bg-card p-4 shadow-sm">
-            <h3 className="mb-2 text-sm font-bold">{t('dashboard.cashSummary')}</h3>
+            <h3 className="body-4 mb-2">{t('dashboard.cashSummary')}</h3>
             {d.cash ? (
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
@@ -213,7 +239,7 @@ export function DashboardSection({ onNavigate }: { onNavigate: (id: SectionId) =
             )}
           </div>
           <div className="rounded-xl border bg-card p-4 shadow-sm">
-            <h3 className="mb-2 text-sm font-bold">{t('dashboard.syncStatus')}</h3>
+            <h3 className="body-4 mb-2">{t('dashboard.syncStatus')}</h3>
             <p className="flex items-center gap-2 text-sm">
               <span className={`size-2.5 rounded-full ${d.pendingSync > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`} />
               {t('dashboard.localMode')}
@@ -227,7 +253,7 @@ export function DashboardSection({ onNavigate }: { onNavigate: (id: SectionId) =
         {/* آخر المبيعات */}
         <div className="rounded-xl border bg-card shadow-sm">
           <div className="flex items-center justify-between border-b px-4 py-3">
-            <h3 className="text-sm font-bold">{t('dashboard.recentActivity')}</h3>
+            <h3 className="body-4">{t('dashboard.recentActivity')}</h3>
             <Button variant="ghost" size="sm" onClick={() => onNavigate('invoices')}>
               {t('dashboard.viewAll')}
             </Button>
@@ -239,12 +265,12 @@ export function DashboardSection({ onNavigate }: { onNavigate: (id: SectionId) =
             {d.recentSales.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-2 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">
+                  <p className="truncate title-4">
                     {s.customer?.fullName || t('pos.walkIn')}
                   </p>
                   <p className="text-xs text-muted-foreground" dir="ltr">{s.saleNumber}</p>
                 </div>
-                <Money value={s.totalAmount} className="shrink-0 text-sm font-bold" />
+                <Money value={s.totalAmount} className="title-4 shrink-0 font-semibold" />
               </li>
             ))}
           </ul>
@@ -253,7 +279,7 @@ export function DashboardSection({ onNavigate }: { onNavigate: (id: SectionId) =
         {/* آخر الطلبات */}
         <div className="rounded-xl border bg-card shadow-sm">
           <div className="flex items-center justify-between border-b px-4 py-3">
-            <h3 className="text-sm font-bold">{t('nav.orders')}</h3>
+            <h3 className="body-4">{t('nav.orders')}</h3>
             <Button variant="ghost" size="sm" onClick={() => onNavigate('orders')}>
               {t('dashboard.viewAll')}
             </Button>
@@ -265,7 +291,7 @@ export function DashboardSection({ onNavigate }: { onNavigate: (id: SectionId) =
             {d.recentOrders.map((o) => (
               <li key={o.id} className="flex items-center justify-between gap-2 px-4 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{o.customer?.fullName || '—'}</p>
+                  <p className="truncate title-4">{o.customer?.fullName || '—'}</p>
                   <p className="text-xs text-muted-foreground" dir="ltr">{o.orderNumber}</p>
                 </div>
                 <StatusBadge
